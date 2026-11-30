@@ -1,0 +1,27 @@
+{
+  "retrievedOn": "2026-11-17",
+  "fhirVersion": "4.0.1",
+  "riraVersion": "1.0.0-release",
+  "packages": [
+    {
+      "file": "br.gov.saude.rira.fhir-1.0.0-release.tgz",
+      "source": "https://fhir.saude.gov.br/rira/package.tgz",
+      "sha256": "1ba4630eecae5114c216ded945907a2c7f765e4e51cf010990716e154e4419e1"
+    },
+    {
+      "file": "hl7.fhir.r4.core-4.0.1.tgz",
+      "source": "https://packages.fhir.org/hl7.fhir.r4.core/4.0.1",
+      "sha256": "ebd7731df7d36b5b7d39d5fb6c9d77b44bb7fe5742f1a2e87f164738c3289d44"
+    },
+    {
+      "file": "hl7.terminology.r4-7.5.0.tgz",
+      "source": "https://packages.fhir.org/hl7.terminology.r4/7.5.0",
+      "sha256": "1da3004587602c3f5120061abc2309fef1f96668a477a9964354fa9af6fa6e60"
+    },
+    {
+      "file": "hl7.fhir.uv.extensions.r4-5.4.0.tgz",
+      "source": "https://packages.fhir.org/hl7.fhir.uv.extensions.r4/5.4.0",
+      "sha256": "e93eb1ece7d14e6b3dfaa7af5ac510577957cb5fd2b61ef95cdcfbbdca81c96d"
+    }
+  ]
+}

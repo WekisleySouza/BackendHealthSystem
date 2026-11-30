@@ -33,4 +33,6 @@ public class AppointmentStatusHistory extends IDAbstraction {
     private Person changedBy;
     @Column(length = 1000)
     private String reason;
+    @Column(name = "status_change_cnes", length = 7)
+    private String statusChangeCnes;
 }

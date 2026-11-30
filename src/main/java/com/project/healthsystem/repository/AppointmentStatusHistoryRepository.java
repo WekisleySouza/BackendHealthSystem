@@ -9,6 +9,8 @@ public interface AppointmentStatusHistoryRepository extends JpaRepository<Appoin
     @EntityGraph(attributePaths = "changedBy")
     Page<AppointmentStatusHistory> findByAppointmentId(long appointmentId, Pageable pageable);
 
+    java.util.List<AppointmentStatusHistory> findByAppointmentIdOrderByRecordedAtDescIdDesc(long appointmentId);
+
     @Modifying
     @Query("DELETE FROM AppointmentStatusHistory h WHERE h.appointment.id = :appointmentId")
     void deleteByAppointmentId(long appointmentId);

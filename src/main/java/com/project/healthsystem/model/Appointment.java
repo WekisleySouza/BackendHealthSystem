@@ -38,6 +38,10 @@ public class Appointment extends BasicEntityAbstraction {
     private LocalDateTime schedulingForecast;
     @Column(name="scheduled_at")
     private LocalDateTime scheduledAt;
+    @Column(name = "scheduled_end_at")
+    private LocalDateTime scheduledEndAt;
+    @Column(name = "performed_at")
+    private LocalDateTime performedAt;
 
     @ManyToOne
     private Agreement agreement;

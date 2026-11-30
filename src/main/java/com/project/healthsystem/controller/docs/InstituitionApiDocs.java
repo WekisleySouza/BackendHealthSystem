@@ -20,6 +20,18 @@ import com.project.healthsystem.controller.dto.ErrorResponseDTO;
 /** Contrato documental; rotas, segurança e implementação permanecem no controller. */
 @Tag(name = "Instituições", description = "Operações de instituições.")
 public interface InstituitionApiDocs {
+    @Operation(summary = "Importar cadastro do DATASUS", description = "Busca pelo ID do catálogo. Atualiza por CNES, preservando o ID local, ou cria um registro. Acesso: ADMIN, MANAGER, EMPLOYEE.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Cadastro existente atualizado."),
+        @ApiResponse(responseCode = "201", description = "Cadastro local criado."),
+        @ApiResponse(responseCode = "400", description = "Dados de importação inválidos.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+        @ApiResponse(responseCode = "401", description = "Credencial ausente ou inválida.", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Usuário sem permissão.", content = @Content),
+        @ApiResponse(responseCode = "404", description = "ID ausente no catálogo.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Identificador duplicado no Vitalya.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    ResponseEntity<InstituitionResponseDTO> importFromCnes(@Parameter(description = "ID da linha no catálogo DATASUS.") long id);
+
     @Operation(summary = "Cadastrar registro", description = "Cria um registro de instituições. Acesso: ADMIN, MANAGER, EMPLOYEE.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Criado. Corpo vazio; o cabeçalho Location informa a URL do recurso.", content = @Content),

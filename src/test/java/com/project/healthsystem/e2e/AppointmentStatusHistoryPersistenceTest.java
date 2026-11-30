@@ -39,6 +39,7 @@ class AppointmentStatusHistoryPersistenceTest {
         properties.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         properties.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
     }
+    @Autowired InstituitionRepository institutions;
     @Autowired AppointmentRepository appointments;
     @Autowired AppointmentStatusHistoryRepository histories;
     @Autowired AppointmentStatusHistoryService history;
@@ -64,12 +65,26 @@ class AppointmentStatusHistoryPersistenceTest {
     }
 
     @Test
+    void retainsCnesAfterUnitChanges() {
+        long id = create(Status.PENDING_SCHEDULING, null);
+        tx().executeWithoutResult(s -> {
+            var unit = new Instituition();
+            unit.setName("Unidade teste");
+            unit.setCnes("0000123");
+            institutions.saveAndFlush(unit);
+            history.record(appointments.findByIdForUpdate(id).orElseThrow(), null, null, null, unit.getId());
+            unit.setCnes("0000456");
+        });
+        assertEquals("0000123", history.findByAppointment(id, 0, 10).getContent().get(0).statusChangeCnes());
+    }
+
+    @Test
     void statusAndHistoryRollbackTogether() {
         long id = create(Status.PENDING_SCHEDULING, null);
         assertThrows(IllegalStateException.class, () -> tx().executeWithoutResult(s -> {
             Appointment appointment = appointments.findByIdForUpdate(id).orElseThrow();
             appointment.setStatus(Status.COMPLETED);
-            history.record(appointment, Status.PENDING_SCHEDULING, null, "teste");
+            history.record(appointment, Status.PENDING_SCHEDULING, null, "teste", null);
             histories.flush();
             throw new IllegalStateException("rollback");
         }));
@@ -96,7 +111,7 @@ class AppointmentStatusHistoryPersistenceTest {
     @Test
     void deletingHistoryThenAppointmentSatisfiesForeignKey() {
         long id = create(Status.PENDING_SCHEDULING, null);
-        tx().executeWithoutResult(s -> history.record(appointments.findByIdForUpdate(id).orElseThrow(), null, null, null));
+        tx().executeWithoutResult(s -> history.record(appointments.findByIdForUpdate(id).orElseThrow(), null, null, null, null));
         tx().executeWithoutResult(s -> {
             Appointment appointment = appointments.findByIdForUpdate(id).orElseThrow();
             history.deleteForAppointment(id);
@@ -123,7 +138,7 @@ class AppointmentStatusHistoryPersistenceTest {
                     throw new IllegalStateException(ex);
                 }
                 appointment.setStatus(Status.SCHEDULED);
-                history.record(appointment, Status.PENDING_SCHEDULING, null, null);
+                history.record(appointment, Status.PENDING_SCHEDULING, null, null, null);
             }));
             assertTrue(firstLocked.await(5, TimeUnit.SECONDS));
             Future<?> second = executor.submit(() -> tx().executeWithoutResult(s -> {
@@ -131,7 +146,7 @@ class AppointmentStatusHistoryPersistenceTest {
                 Appointment appointment = appointments.findByIdForUpdate(id).orElseThrow();
                 Status previous = appointment.getStatus();
                 appointment.setStatus(Status.COMPLETED);
-                history.record(appointment, previous, null, null);
+                history.record(appointment, previous, null, null, null);
             }));
             first.get(10, TimeUnit.SECONDS);
             second.get(10, TimeUnit.SECONDS);

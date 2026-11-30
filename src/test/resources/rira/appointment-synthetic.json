@@ -1,0 +1,17 @@
+{
+  "appointmentId": 42,
+  "requesterIdentifier": "12345",
+  "patientCpf": "12345678901",
+  "requestingCnes": "0000002",
+  "regulatingCnes": "0000003",
+  "authorCnes": "0000001",
+  "executingCnes": "0000004",
+  "procedureCode": "0404010032",
+  "executingCbo": "225275",
+  "clinicalReasonSystem": "CID-10",
+  "clinicalReasonCode": "J350",
+  "requestedAt": "2026-10-01T10:00:00",
+  "scheduledAt": "2026-10-03T10:00:00",
+  "scheduledEndAt": "2026-10-03T11:00:00",
+  "performedAt": "2026-10-03T12:00:00"
+}

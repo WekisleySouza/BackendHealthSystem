@@ -87,8 +87,19 @@ class OpenApiDocumentationTest {
                 assertFalse(op.path("tags").isEmpty(),op.toString());
             }
         }
-        assertEquals(100,count);
+        assertEquals(104,count);
     }
+    @Test void conditionsAndAppointmentClinicalReasonHaveSeparateContracts() {
+        assertFalse(api.path("paths").has("/conditions/from-cid10/{id}"));
+        assertFalse(api.path("paths").has("/conditions/from-ciap2/{id}"));
+        var condition = schema("ConditionResponseDTO").path("properties");
+        assertEquals(2, condition.size());
+        assertTrue(condition.has("id") && condition.has("specification"));
+        var appointment = schema("AppointmentRequestDTO").path("properties");
+        assertTrue(appointment.has("clinicalReasonCode") && appointment.has("clinicalReasonSystem"));
+        assertFalse(appointment.has("clinicalReasonConditionId"));
+    }
+
     @Test void controllersHaveNoSwaggerOperationAnnotations() {
         for(Class<?> cls:CONTROLLERS) {
             assertEquals(1,cls.getInterfaces().length);
@@ -104,6 +115,18 @@ class OpenApiDocumentationTest {
         assertEquals("^[0-9]{6}$",s.path("properties").path("executingCbo").path("pattern").asText());
         assertTrue(s.path("properties").path("requestingInstituitionId").path("description").asText().contains("preserva"));
     }
+    @Test void regulationDatesAndReturnedStatusAreDocumented() {
+        for (String name : new String[]{"AppointmentRequestDTO", "AppointmentResponseDTO", "AppointmentGetByIdResponseDTO"}) {
+            var properties = schema(name).path("properties");
+            assertTrue(properties.has("scheduledEndAt"), name);
+            assertTrue(properties.has("performedAt"), name);
+            assertTrue(properties.path("status").path("enum").toString().contains("Devolvido para o paciente"), name);
+        }
+        var required = schema("AppointmentRequestDTO").path("required").toString();
+        assertFalse(required.contains("scheduledEndAt"));
+        assertFalse(required.contains("performedAt"));
+    }
+
     @Test void documentationMatchesJacksonBooleanProperty() throws Exception {
         var tree=mapper.valueToTree(new AppointmentRequestDTO());
         assertTrue(tree.has("return"));
@@ -169,5 +192,19 @@ class OpenApiDocumentationTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/auth/login")
             .contentType("application/json").content("{\"login\":\"\",\"password\":\"x\"}"))
             .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void riraPreviewDocumentsPayloadAndAllValidationOptions() {
+        var op = operation("/appointments/{id}/rira/preview", "get");
+        assertTrue(op.path("description").asText().contains("ADMIN ou MANAGER"));
+        assertTrue(op.path("description").asText().contains("no-store"));
+        assertTrue(op.path("requestBody").isMissingNode());
+        for (String code : List.of("200", "400", "401", "403", "404")) assertTrue(op.path("responses").has(code));
+        var fields = schema("RiraPreviewResponseDTO").path("properties");
+        for (String name : List.of("appointmentId", "bundle", "issues", "validation")) assertTrue(fields.has(name));
+        var states = schema("RiraPreviewValidationDTO").at("/properties/status/enum").toString();
+        for (String state : List.of("VALID", "INVALID", "INCOMPLETE", "NOT_RUN")) assertTrue(states.contains("\"" + state + "\""));
+        var severities = schema("RiraPreviewMessageDTO").at("/properties/severity/enum").toString();
+        for (String severity : List.of("INFORMATION", "WARNING", "ERROR", "FATAL")) assertTrue(severities.contains(severity));
     }
 }

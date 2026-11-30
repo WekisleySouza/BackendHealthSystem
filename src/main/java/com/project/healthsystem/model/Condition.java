@@ -5,13 +5,12 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
 @Entity
-@Table(name="tb_condition")
+@Table(name = "tb_condition")
 @Data
 @NoArgsConstructor
 public class Condition extends BasicEntityAbstraction {
-    @Column(name="specification")
+    @Column(name = "specification", length = 1000)
     private String specification;
+
 }

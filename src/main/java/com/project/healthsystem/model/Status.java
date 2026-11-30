@@ -11,7 +11,8 @@ public enum Status {
     NO_SHOW("Paciente faltou"),
     SCHEDULED("Agendado"),
     PENDING_SCHEDULING("Sem agendamento"),
-    OVERDUE("Atrasado");
+    OVERDUE("Atrasado"),
+    RETURNED_TO_PATIENT("Devolvido para o paciente");
 
     private final String label;
 

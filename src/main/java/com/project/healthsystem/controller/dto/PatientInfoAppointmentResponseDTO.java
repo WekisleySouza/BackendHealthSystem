@@ -16,7 +16,7 @@ public record PatientInfoAppointmentResponseDTO (
     String employeeName,
     @Schema(description = "Nome do paciente.")
     String patientName,
-    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado"}, example = "Pré agendado")
+    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado", "Devolvido para o paciente"}, example = "Pré agendado")
     String status,
     @Schema(description = "Nome do serviço/procedimento cadastrado.")
     String serviceTypeName,

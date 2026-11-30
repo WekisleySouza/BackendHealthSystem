@@ -1,0 +1,16 @@
+{
+  "appointmentId": 42,
+  "bundle": null,
+  "issues": [
+    {
+      "code": "MISSING_DATA",
+      "field": "performedAt",
+      "message": "Informe a data real de execução."
+    }
+  ],
+  "validation": {
+    "status": "NOT_RUN",
+    "profileVersion": "br.gov.saude.rira.fhir#1.0.0-release",
+    "messages": []
+  }
+}

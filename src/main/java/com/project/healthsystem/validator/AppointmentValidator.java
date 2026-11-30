@@ -30,11 +30,12 @@ public class AppointmentValidator {
 
     public Appointment validateSave(AppointmentRequestDTO appointmentRequestDTO){
         validateRegulationFields(appointmentRequestDTO);
-        validateClinicalReasonCatalog(appointmentRequestDTO, null);
-        Appointment appointment = appointmentsMapper.toEntity(appointmentRequestDTO);
+        validateAppointmentDates(appointmentRequestDTO, null);
 
         Patient patient = patientRepository.findById(appointmentRequestDTO.getPatientId())
             .orElseThrow(() -> new InvalidDataException("Patient inválido!"));
+        validateClinicalReasonCatalog(appointmentRequestDTO.getClinicalReasonSystem(), appointmentRequestDTO.getClinicalReasonCode(), null);
+        Appointment appointment = appointmentsMapper.toEntity(appointmentRequestDTO);
         ServiceType serviceType = serviceTypeRepository.findById(appointmentRequestDTO.getServiceTypeId())
             .orElseThrow(() -> new InvalidDataException("ServiceType inválido!"));
         Employee employee = employeeRepository.findById(appointmentRequestDTO.getEmployeeId())
@@ -90,9 +91,10 @@ public class AppointmentValidator {
     }
 
     private Appointment updateValidated(AppointmentRequestDTO appointmentRequestDTO, Appointment appointment) {
-        validateClinicalReasonCatalog(appointmentRequestDTO, appointment);
+        validateAppointmentDates(appointmentRequestDTO, appointment);
         Patient patient = patientRepository.findById(appointmentRequestDTO.getPatientId())
             .orElseThrow(() -> new InvalidDataException("Patient inválido!"));
+        validateClinicalReasonCatalog(appointmentRequestDTO.getClinicalReasonSystem(), appointmentRequestDTO.getClinicalReasonCode(), appointment);
         ServiceType serviceType = serviceTypeRepository.findById(appointmentRequestDTO.getServiceTypeId())
             .orElseThrow(() -> new InvalidDataException("ServiceType inválido!"));
         Employee employee = employeeRepository.findById(appointmentRequestDTO.getEmployeeId())
@@ -135,6 +137,10 @@ public class AppointmentValidator {
     }
 
     private void validateRegulationFields(AppointmentRequestDTO dto) {
+        if (dto.getPerformedAt() != null && dto.getPerformedAt().isAfter(
+                java.time.LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")))) {
+            throw new InvalidDataException("A data de execução não pode estar no futuro!");
+        }
         CareModality.fromLabel(dto.getCareModality());
         RequestCharacter.fromLabel(dto.getRequestCharacter());
         if (dto.getRequestedAt() != null && dto.getRequestedAt().isAfter(java.time.LocalDateTime.now())) {
@@ -158,9 +164,16 @@ public class AppointmentValidator {
         }
     }
 
-    private void validateClinicalReasonCatalog(AppointmentRequestDTO dto, Appointment existing) {
-        String system = dto.getClinicalReasonSystem();
-        String code = dto.getClinicalReasonCode();
+    private void validateAppointmentDates(AppointmentRequestDTO dto, Appointment existing) {
+        // The legacy scheduledAt field is replaced on PUT; new optional fields preserve null/omission.
+        java.time.LocalDateTime end = dto.getScheduledEndAt() != null ? dto.getScheduledEndAt()
+            : existing == null ? null : existing.getScheduledEndAt();
+        if (dto.getScheduledAt() != null && end != null && end.isBefore(dto.getScheduledAt())) {
+            throw new InvalidDataException("O término do agendamento não pode ser anterior ao início!");
+        }
+    }
+
+    private void validateClinicalReasonCatalog(String system, String code, Appointment existing) {
         if (system == null) return;
         if (existing != null
             && system.equals(existing.getClinicalReasonSystem())

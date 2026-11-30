@@ -70,3 +70,18 @@ management:
 #  level:
 #    org.springframework.security: TRACE
 #    org.springframework.security.web.access.intercept.AuthorizationFilter: TRACE
+# RNDS: configure the URLs confirmed for the selected environment before enabling.
+rnds:
+  enabled: ${RNDS_ENABLED:false}
+  environment: ${RNDS_ENVIRONMENT:HOMOLOGATION}
+  auth-url: ${RNDS_AUTH_URL:}
+  bundle-url: ${RNDS_BUNDLE_URL:}
+  certificate-file: ${RNDS_CERTIFICATE_FILE:}
+  password-file: ${RNDS_PASSWORD_FILE:}
+  connect-timeout: ${RNDS_CONNECT_TIMEOUT:15s}
+  request-timeout: ${RNDS_REQUEST_TIMEOUT:60s}
+  token-refresh-margin: ${RNDS_TOKEN_REFRESH_MARGIN:60s}
+  headers-confirmed: ${RNDS_HEADERS_CONFIRMED:false}
+  token-header: ${RNDS_TOKEN_HEADER:X-Authorization-Server}
+  professional-header: ${RNDS_PROFESSIONAL_HEADER:Authorization}
+  professional-identifier: ${RNDS_PROFESSIONAL_IDENTIFIER:CPF_OR_CNS}

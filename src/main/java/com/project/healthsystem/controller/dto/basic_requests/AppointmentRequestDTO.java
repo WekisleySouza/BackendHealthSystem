@@ -24,6 +24,9 @@ public class AppointmentRequestDTO {
     @Schema(description = "Justificativa opcional para a mudança de status; até 1000 caracteres. Registrada no histórico quando houver mudança.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 1000, nullable = true)
     private String statusChangeReason;
 
+    @Schema(description = "ID da instituição do Vitalya que realizou a mudança de status. Seu CNES de sete dígitos é copiado para o histórico no momento da transição.", nullable = true)
+    private Long statusChangeInstitutionId;
+
     @Schema(description = "ID do profissional responsável no Vitalya. Consulte GET /professionals. null ou -1 não atribui um novo vínculo.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
     private Long responsibleProfessionalId;
     
@@ -78,7 +81,7 @@ public class AppointmentRequestDTO {
     @NotNull(message = "O status é obrigatório!")
     @Size(max = 30, message = "O status não pode ultrapassar 30 caracteres!")
     
-    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado"}, example = "Pré agendado", maxLength = 30)
+    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado", "Devolvido para o paciente"}, example = "Pré agendado", maxLength = 30)
     private String status;
 
     @NotNull(message = "O tipo de serviço é obrigatório!")
@@ -96,6 +99,12 @@ public class AppointmentRequestDTO {
 
     @Schema(description = "Data e hora em que o atendimento está agendado. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", example = "2026-11-08T09:30:00", nullable = true)
     private LocalDateTime scheduledAt;
+
+    @Schema(description = "Término previsto do agendamento; opcional. Não pode ser anterior a scheduledAt quando ambos estiverem preenchidos. Na atualização, null/omissão preserva o valor existente. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T10:00:00", nullable = true)
+    private LocalDateTime scheduledEndAt;
+    @Schema(description = "Data e hora efetiva da execução; opcional, não é a data de mudança de status. Não pode estar no futuro. Na atualização, null/omissão preserva o valor existente. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T09:45:00", nullable = true)
+    private LocalDateTime performedAt;
+
     
     @Schema(description = "Previsão de data e hora do agendamento. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, type = "string", example = "2026-11-08T09:30:00", nullable = true)
     private LocalDateTime schedulingForecast;

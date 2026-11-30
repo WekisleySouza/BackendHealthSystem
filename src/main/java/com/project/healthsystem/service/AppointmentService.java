@@ -83,7 +83,8 @@ public class AppointmentService {
         appointment.setLastModifiedBy(currentEditor);
 
         Appointment saved = repository.save(appointment);
-        statusHistoryService.record(saved, null, currentEditor, appointmentRequestDTO.getStatusChangeReason());
+        statusHistoryService.record(saved, null, currentEditor, appointmentRequestDTO.getStatusChangeReason(),
+            appointmentRequestDTO.getStatusChangeInstitutionId());
         return saved;
     }
 
@@ -100,7 +101,8 @@ public class AppointmentService {
         appointment.setLastModifiedBy(currentEditor);
         appointment.updatedNow();
         Appointment saved = repository.save(appointment);
-        statusHistoryService.record(saved, previousStatus, currentEditor, appointmentRequestDTO.getStatusChangeReason());
+        statusHistoryService.record(saved, previousStatus, currentEditor, appointmentRequestDTO.getStatusChangeReason(),
+            appointmentRequestDTO.getStatusChangeInstitutionId());
         return saved;
     }
 
@@ -220,7 +222,9 @@ public class AppointmentService {
             appointmentProjection.getClinicalReasonSystem(),
             appointmentProjection.getClinicalReasonCode(),
             appointmentProjection.getRequestedAt(),
-            appointmentProjection.getExecutingCbo()
+            appointmentProjection.getExecutingCbo(),
+            appointmentProjection.getScheduledEndAt(),
+            appointmentProjection.getPerformedAt()
         );
     }
 
@@ -473,7 +477,7 @@ public class AppointmentService {
     @Transactional
     public void setPreSchedulingTo(PreSchedulingRequestDTO preScheduling, String token){
         changeStatuses(preScheduling.getAppointmentsId(), Status.PRE_SCHEDULED,
-            preScheduling.getStatusChangeReason(), jwtTokenProvider.getPerson(token));
+            preScheduling.getStatusChangeReason(), preScheduling.getStatusChangeInstitutionId(), jwtTokenProvider.getPerson(token));
     }
 
     @Transactional
@@ -483,10 +487,10 @@ public class AppointmentService {
             throw new InvalidDataException("Não é possível usar este status nesta rota!");
         }
         changeStatuses(preScheduling.getAppointmentsId(), newStatus,
-            preScheduling.getStatusChangeReason(), jwtTokenProvider.getPerson(token));
+            preScheduling.getStatusChangeReason(), preScheduling.getStatusChangeInstitutionId(), jwtTokenProvider.getPerson(token));
     }
 
-    private void changeStatuses(Long[] ids, Status newStatus, String reason, Person editor) {
+    private void changeStatuses(Long[] ids, Status newStatus, String reason, Long institutionId, Person editor) {
         if (ids == null || Arrays.stream(ids).anyMatch(java.util.Objects::isNull)) {
             throw new InvalidDataException("Informe os IDs dos atendimentos!");
         }
@@ -499,7 +503,7 @@ public class AppointmentService {
             appointment.setLastModifiedBy(editor);
             appointment.updatedNow();
             repository.save(appointment);
-            statusHistoryService.record(appointment, previousStatus, editor, reason);
+            statusHistoryService.record(appointment, previousStatus, editor, reason, institutionId);
         }
     }
 

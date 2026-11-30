@@ -22,7 +22,7 @@ public record AppointmentGetByIdResponseDTO (
     CategoryGroupInfoResponseDTO categoryGroup,
     @Schema(description = "Instituição do vínculo legado do atendimento.")
     InstituitionInfoResponseDTO instituitionInfoResponseDTO,
-    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado"}, example = "Pré agendado")
+    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado", "Devolvido para o paciente"}, example = "Pré agendado")
     String status,
     @Schema(description = "Nome ou rótulo do convênio retornado pelo atendimento.")
     String agreements,
@@ -57,5 +57,9 @@ public record AppointmentGetByIdResponseDTO (
     @Schema(description = "Data efetiva da solicitação assistencial; não é a data de criação do cadastro. Não pode estar no futuro. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", type = "string", example = "2026-11-08T09:30:00")
     LocalDateTime requestedAt,
     @Schema(description = "Código CBO da ocupação executante. No atendimento, aceita exatamente seis dígitos, como texto; difere do catálogo CNES que pode conter CBO alfanumérico.", example = "225125", pattern = "^[0-9]{6}$")
-    String executingCbo
+    String executingCbo,
+    @Schema(description = "Término previsto do agendamento; opcional. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T10:00:00", nullable = true)
+    LocalDateTime scheduledEndAt,
+    @Schema(description = "Data e hora efetiva da execução; opcional, não é a data de mudança de status. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T09:45:00", nullable = true)
+    LocalDateTime performedAt
 ){}

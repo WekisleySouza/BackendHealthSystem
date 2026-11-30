@@ -64,7 +64,7 @@ public class AppointmentResponseDTO {
     @Schema(description = "Nome do convênio cadastrado.")
     private String agreementName;
 
-    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado"}, example = "Pré agendado")
+    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado", "Devolvido para o paciente"}, example = "Pré agendado")
     private String status;
     @Schema(description = "Observações do atendimento; até 1000 caracteres.")
     private String notes;
@@ -75,6 +75,12 @@ public class AppointmentResponseDTO {
 
     @Schema(description = "Data e hora em que o atendimento está agendado. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", type = "string", example = "2026-11-08T09:30:00")
     private LocalDateTime scheduledAt;
+
+    @Schema(description = "Término previsto do agendamento; opcional. Não pode ser anterior a scheduledAt quando ambos estiverem preenchidos. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T10:00:00", nullable = true)
+    private LocalDateTime scheduledEndAt;
+    @Schema(description = "Data e hora efetiva da execução; opcional, não é a data de mudança de status. Não pode estar no futuro. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso.", type = "string", example = "2026-11-08T09:45:00", nullable = true)
+    private LocalDateTime performedAt;
+
     @Schema(description = "Previsão de data e hora do agendamento. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", type = "string", example = "2026-11-08T09:30:00")
     private LocalDateTime schedulingForecast;
     @Schema(description = "Data e hora de criação do cadastro. No POST de atendimento, quando omitida, usa o horário atual; no PUT esse campo é atribuído diretamente. Formato AAAA-MM-DDTHH:mm:ss, sem offset/fuso, por exemplo 2026-11-08T09:30:00.", type = "string", example = "2026-11-08T09:30:00")

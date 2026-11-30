@@ -19,12 +19,13 @@ import java.util.EnumSet;
 public class AppointmentStatusHistoryService {
     private final AppointmentStatusHistoryRepository historyRepository;
     private final AppointmentRepository appointmentRepository;
+    private final InstituitionRepository institutions;
 
     private static final EnumSet<Status> AUTOMATIC_STATUSES = EnumSet.of(
         Status.SCHEDULED, Status.OVERDUE, Status.PENDING_SCHEDULING);
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void record(Appointment appointment, Status previousStatus, Person changedBy, String reason) {
+    public void record(Appointment appointment, Status previousStatus, Person changedBy, String reason, Long institutionId) {
         if (previousStatus == appointment.getStatus()) return;
         if (reason != null && reason.length() > 1000) {
             throw new InvalidDataException("A justificativa não pode ultrapassar 1000 caracteres!");
@@ -38,6 +39,15 @@ public class AppointmentStatusHistoryService {
         history.setRecordedAt(now);
         history.setChangedBy(changedBy);
         history.setReason(reason == null || reason.isBlank() ? null : reason.strip());
+        if (institutionId != null) {
+            var institution = institutions.findById(institutionId)
+                .orElseThrow(() -> new InvalidDataException("Instituição da mudança de status não encontrada!"));
+            String cnes = institution.getCnes();
+            if (cnes == null || !cnes.matches("[0-9]{7}")) {
+                throw new InvalidDataException("A instituição da mudança de status precisa ter CNES de sete dígitos!");
+            }
+            history.setStatusChangeCnes(cnes);
+        }
         historyRepository.save(history);
     }
 
@@ -60,7 +70,7 @@ public class AppointmentStatusHistoryService {
                 history.getRecordedAt(),
                 history.getChangedBy() == null ? null : history.getChangedBy().getId(),
                 history.getChangedBy() == null ? "Sistema" : history.getChangedBy().getName(),
-                history.getReason()
+                history.getReason(), history.getStatusChangeCnes()
             ));
     }
 
@@ -77,7 +87,7 @@ public class AppointmentStatusHistoryService {
         if (previous == next) return;
         appointment.setStatus(next);
         appointmentRepository.save(appointment);
-        record(appointment, previous, null, null);
+        record(appointment, previous, null, null, null);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

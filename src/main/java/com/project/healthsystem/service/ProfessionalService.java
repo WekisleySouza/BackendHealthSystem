@@ -1,5 +1,8 @@
 package com.project.healthsystem.service;
 
+import com.project.healthsystem.exceptions.InvalidDataException;
+import com.project.healthsystem.repository.datasus.CnesProfessionalsRepository;
+import com.project.healthsystem.exceptions.NotFoundException;
 import com.project.healthsystem.controller.dto.basic_requests.ProfessionalRequestDTO;
 import com.project.healthsystem.controller.dto.basic_responses.ProfessionalResponseDTO;
 import com.project.healthsystem.controller.dto.simplified_info.ProfessionalSimplifiedResponseDTO;
@@ -25,6 +28,8 @@ import java.time.LocalDate;
 @Service
 @RequiredArgsConstructor
 public class ProfessionalService {
+    private final CnesProfessionalsRepository catalog;
+
 
     private final ProfessionalRepository repository;
     private final ProfessionalValidator professionalValidator;
@@ -144,4 +149,49 @@ public class ProfessionalService {
         Professional professional = professionalValidator.validateDelete(id);
         repository.delete(professional);
     }
+    @Transactional
+    public CatalogImportResult<ProfessionalResponseDTO> importFromCnes(long id, String token) {
+        var source = catalog.findById(id)
+            .orElseThrow(() -> new NotFoundException("Registro não encontrado no catálogo DATASUS."));
+        String code = CatalogImportFields.code(source.getCns(), 15, "CNS");
+        repository.lockImportKey("Professional:" + code);
+        var existing = CatalogImportFields.single(repository.findTop2ByCns(code), "CNS");
+        var target = existing.orElseGet(Professional::new);
+        var editor = jwtTokenProvider.getPerson(token);
+        if (existing.isEmpty()) {
+            target.createdNow();
+            target.setCreatedBy(editor);
+        } else {
+            target.updatedNow();
+        }
+        target.setLastModifiedBy(editor);
+        Person person;
+        if (existing.isPresent()) {
+            person = target.getPerson();
+            person.updatedNow();
+        } else {
+            person = new Person();
+            person.createdNow();
+            person.setCreatedBy(editor);
+            person.addRole(roleService.findByRole(Roles.PATIENT));
+        }
+        String name = CatalogImportFields.name(person.getName(), source.getName());
+        if (name.length() > 100) throw new InvalidDataException("Nome excede o limite de 100 caracteres.");
+        person.setName(name);
+        person.setLastModifiedBy(editor);
+        target.setCns(code);
+        String cbo = CatalogImportFields.text(source.getCbo()).orElse(target.getCbo());
+        if (cbo == null || !cbo.matches("[A-Za-z0-9]{6}")) {
+            throw new InvalidDataException("CBO inválido no catálogo.");
+        }
+        target.setCbo(cbo);
+        var bond = CatalogImportFields.text(source.getEstabilishmentBond());
+        if (bond.isPresent() && bond.get().length() > 100) {
+            throw new InvalidDataException("Vínculo excede o limite de 100 caracteres.");
+        }
+        bond.ifPresent(target::setVinculation);
+        target.setPerson(personService.save(person));
+        return new CatalogImportResult<>(professionalMapper.toDto(repository.save(target)), existing.isEmpty());
+    }
+
 }

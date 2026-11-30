@@ -1,6 +1,10 @@
 package com.project.healthsystem.controller;
 
 import com.project.healthsystem.controller.docs.AppointmentsApiDocs;
+import com.project.healthsystem.controller.dto.rira.RiraPreviewResponseDTO;
+import com.project.healthsystem.controller.mappers.RiraPreviewMapper;
+import com.project.healthsystem.service.rira.RiraBundleService;
+import org.springframework.http.CacheControl;
 
 import com.project.healthsystem.controller.common.ControllerAuxFunctions;
 import com.project.healthsystem.controller.common.Permissions;
@@ -48,6 +52,16 @@ public class AppointmentsController implements AppointmentsApiDocs {
   
   private final AppointmentService appointmentService;
   private final com.project.healthsystem.service.AppointmentStatusHistoryService statusHistoryService;
+  private final RiraBundleService riraBundleService;
+  private final RiraPreviewMapper riraPreviewMapper;
+
+  @GetMapping(value = "/{id}/rira/preview", produces = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize(Permissions.ADMIN_OR_MANAGER)
+  public ResponseEntity<RiraPreviewResponseDTO> previewRira(@PathVariable("id") long id) {
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        .body(riraPreviewMapper.toDto(riraBundleService.generatePreview(id)));
+  }
+
 
   @GetMapping("/{id}/status-history")
   @PreAuthorize(Permissions.ADMIN_OR_MANAGER_OR_EMPLOYEE)

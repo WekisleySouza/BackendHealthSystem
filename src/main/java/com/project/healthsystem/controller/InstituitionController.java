@@ -22,6 +22,13 @@ import java.net.URI;
 public class InstituitionController implements InstituitionApiDocs {
     private final InstituitionService instituitionService;
 
+    @PostMapping("/from-cnes/{id}")
+    @PreAuthorize(Permissions.ADMIN_OR_MANAGER_OR_EMPLOYEE)
+    public ResponseEntity<InstituitionResponseDTO> importFromCnes(@PathVariable("id") long id) {
+        var result = instituitionService.importFromCnes(id);
+        return ResponseEntity.status(result.created() ? 201 : 200).body(result.record());
+    }
+
     @PostMapping
     @PreAuthorize(Permissions.ADMIN_OR_MANAGER_OR_EMPLOYEE)
     public ResponseEntity<InstituitionResponseDTO> save(@RequestBody InstituitionRequestDTO instituitionRequestDTO){

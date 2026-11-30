@@ -19,6 +19,8 @@ public interface AppointmentGetByIdProjection {
     Priority getPriorit();
     boolean getIsReturn();
     LocalDateTime getScheduledAt();
+    LocalDateTime getScheduledEndAt();
+    LocalDateTime getPerformedAt();
     LocalDateTime getCreatedAt();
     LocalDateTime getSchedulingForecast();
 

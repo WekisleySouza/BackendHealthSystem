@@ -43,6 +43,20 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 /** Contrato documental; rotas, segurança e implementação permanecem no controller. */
 @Tag(name = "Atendimentos", description = "Operações de atendimentos.")
 public interface AppointmentsApiDocs {
+    @Operation(summary = "Gerar prévia local do RIRA", description = "Gera e valida o Bundle do estado atual do atendimento, sem salvar ou transmitir à RNDS. Acesso: ADMIN ou MANAGER, com token do Vitalya. Não recebe corpo. Retorna 200 mesmo com pendências: consulte issues e validation.status. bundle pode ser null; quando gerado, permanece disponível mesmo se INVALID ou INCOMPLETE. VALID não confirma autorização nem recebimento pela RNDS. A resposta contém dados do paciente e usa Cache-Control: no-store. Cada prévia tem identificador próprio; não usar novas prévias como mecanismo de reenvio.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Análise concluída; consulte pendências e resultado da validação.", content = @Content(mediaType = "application/json", schema = @Schema(implementation = com.project.healthsystem.controller.dto.rira.RiraPreviewResponseDTO.class), examples = @ExampleObject(name = "Dados pendentes", value = """
+            {"appointmentId":42,"bundle":null,"issues":[{"code":"MISSING_DATA","field":"performedAt","message":"Informe a data real de execução."}],"validation":{"status":"NOT_RUN","profileVersion":"br.gov.saude.rira.fhir#1.0.0-release","messages":[]}}
+            """))),
+        @ApiResponse(responseCode = "400", description = "ID em formato inválido.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+        @ApiResponse(responseCode = "401", description = "Token do Vitalya ausente, inválido ou expirado. A segurança pode responder sem corpo."),
+        @ApiResponse(responseCode = "403", description = "Usuário sem papel ADMIN ou MANAGER. A segurança pode responder sem corpo."),
+        @ApiResponse(responseCode = "404", description = "Atendimento não encontrado.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    ResponseEntity<com.project.healthsystem.controller.dto.rira.RiraPreviewResponseDTO> previewRira(
+        @Parameter(name = "id", in = ParameterIn.PATH, description = "ID do atendimento no Vitalya.", required = true, example = "42") long id
+    );
+
     @Operation(summary = "Consultar histórico de status", description = "Eventos do atendimento, do mais recente ao mais antigo (recordedAt e id decrescentes). Use pageNumber e pageLength, sem hífen. Alterações automáticas identificam o autor como Sistema. Paginação: página >= 0, tamanho entre 1 e 100; valores inválidos retornam 400. Acesso: ADMIN, MANAGER, EMPLOYEE.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Consulta/operação concluída.", useReturnTypeSchema = true),
@@ -121,7 +135,7 @@ public interface AppointmentsApiDocs {
         @Parameter(name = "scheduled-forecast-end", in = ParameterIn.QUERY, description = "Data e hora final do intervalo de previsão de agendamento. Formato AAAA-MM-DDTHH:mm:ss, sem offset.", required = false) LocalDateTime scheduledForecastEnd,
         @Parameter(name = "priorit", in = ParameterIn.QUERY, description = "Prioridade do atendimento; grafia legada mantida no contrato. Valores: Eletivo, Prioritário, Urgente.", required = false) String priorit,
         @Parameter(name = "agreement", in = ParameterIn.QUERY, description = "Nome do convênio usado no relatório/filtro.", required = false) String agreement,
-        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", required = false) String status,
+        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", required = false) String status,
         @Parameter(name = "responsible-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional responsável usado no filtro.", required = false) String responsibleProfessional,
         @Parameter(name = "requesting-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional solicitante usado no filtro.", required = false) String requestingProfessional,
         @Parameter(name = "employee-name", in = ParameterIn.QUERY, description = "Nome do funcionário usado no filtro.", required = false) String employee,
@@ -147,7 +161,7 @@ public interface AppointmentsApiDocs {
         @Parameter(name = "mother-name", in = ParameterIn.QUERY, description = "Nome da mãe usado para filtrar pacientes.", required = false) String patientMotherName,
         @Parameter(name = "responsible-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional responsável usado no filtro.", required = false) String responsibleProfessional,
         @Parameter(name = "requesting-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional solicitante usado no filtro.", required = false) String requestingProfessional,
-        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", required = false) String status,
+        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", required = false) String status,
         @Parameter(name = "agreement", in = ParameterIn.QUERY, description = "Nome do convênio usado no relatório/filtro.", required = false) String agreement,
         @Parameter(name = "priorit", in = ParameterIn.QUERY, description = "Prioridade do atendimento; grafia legada mantida no contrato. Valores: Eletivo, Prioritário, Urgente.", required = false) String priorit,
         @Parameter(name = "type", in = ParameterIn.QUERY, description = "Tipo/classificação do registro. Valores: Exame, Especialidade.", required = false) String type,
@@ -175,7 +189,7 @@ public interface AppointmentsApiDocs {
         @Parameter(name = "mother-name", in = ParameterIn.QUERY, description = "Nome da mãe usado para filtrar pacientes.", required = false) String patientMotherName,
         @Parameter(name = "responsible-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional responsável usado no filtro.", required = false) String responsibleProfessional,
         @Parameter(name = "requesting-professional-name", in = ParameterIn.QUERY, description = "Nome do profissional solicitante usado no filtro.", required = false) String requestingProfessional,
-        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", required = false) String status,
+        @Parameter(name = "status", in = ParameterIn.QUERY, description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", required = false) String status,
         @Parameter(name = "agreement", in = ParameterIn.QUERY, description = "Nome do convênio usado no relatório/filtro.", required = false) String agreement,
         @Parameter(name = "priorit", in = ParameterIn.QUERY, description = "Prioridade do atendimento; grafia legada mantida no contrato. Valores: Eletivo, Prioritário, Urgente.", required = false) String priorit,
         @Parameter(name = "type", in = ParameterIn.QUERY, description = "Tipo/classificação do registro. Valores: Exame, Especialidade.", required = false) String type,

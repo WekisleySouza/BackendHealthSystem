@@ -91,9 +91,16 @@ class AppointmentRegulationFieldsTest {
         assertEquals("J35.0", dto.getClinicalReasonCode());
         assertEquals("001234", dto.getExecutingCbo());
         assertEquals(request.getRequestedAt(), dto.getRequestedAt());
+        assertEquals(request.getScheduledEndAt(), entity.getScheduledEndAt());
+        assertEquals(request.getPerformedAt(), entity.getPerformedAt());
+        assertEquals(request.getScheduledEndAt(), dto.getScheduledEndAt());
+        assertEquals(request.getPerformedAt(), dto.getPerformedAt());
     }
 
     private void fillRequest() {
+        request.setScheduledAt(java.time.LocalDateTime.of(2026, 1, 2, 9, 0));
+        request.setScheduledEndAt(java.time.LocalDateTime.of(2026, 1, 2, 10, 0));
+        request.setPerformedAt(java.time.LocalDateTime.of(2026, 1, 2, 9, 30));
         request.setCareModality("Ambulatorial");
         request.setRequestCharacter("Eletivo");
         request.setClinicalReasonSystem("CID-10");
@@ -112,6 +119,8 @@ class AppointmentRegulationFieldsTest {
         assertNull(entity.getClinicalReasonCode());
         assertNull(entity.getExecutingCbo());
         assertNull(entity.getRequestedAt());
+        assertNull(entity.getScheduledEndAt());
+        assertNull(entity.getPerformedAt());
         assertNull(mapper.toDto(entity).getCareModality());
     }
 
@@ -214,6 +223,8 @@ class AppointmentRegulationFieldsTest {
         data.put("clinicalReasonCode", existing.getClinicalReasonCode());
         data.put("executingCbo", existing.getExecutingCbo());
         data.put("requestedAt", existing.getRequestedAt());
+        data.put("scheduledEndAt", existing.getScheduledEndAt());
+        data.put("performedAt", existing.getPerformedAt());
         var projection = new SpelAwareProxyProjectionFactory().createProjection(AppointmentGetByIdProjection.class, data);
         when(appointments.findAppointmentById(1L)).thenReturn(Optional.of(projection));
         var service = new AppointmentService(appointments, null, validator, mapper, null, null, null);
@@ -224,6 +235,8 @@ class AppointmentRegulationFieldsTest {
         assertEquals(existing.getClinicalReasonCode(), dto.clinicalReasonCode());
         assertEquals(existing.getExecutingCbo(), dto.executingCbo());
         assertEquals(existing.getRequestedAt(), dto.requestedAt());
+        assertEquals(existing.getScheduledEndAt(), dto.scheduledEndAt());
+        assertEquals(existing.getPerformedAt(), dto.performedAt());
     }
 
     private void reason(String system, String code) {
@@ -233,7 +246,8 @@ class AppointmentRegulationFieldsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"CID-10", "CIAP-2"})
-    void acceptsExistingCodeWithoutChangingItsText(String system) {
+    void acceptsCatalogCodeForPatientWithoutConditions(String system) {
+        existing.getPatient().setConditions(java.util.List.of());
         String code = system.equals("CID-10") ? "A000" : "ABP001";
         reason(system, code);
         if (system.equals("CID-10")) when(cid10.existsByCode(code)).thenReturn(true);
@@ -325,4 +339,76 @@ class AppointmentRegulationFieldsTest {
         assertThrows(InvalidDataException.class, () -> validator.validateSave(request));
         verify(cid10).existsByCode(suppliedCode);
     }
+
+    @Test
+    void datesPreservedOnLegacyUpdateAndReplacedWhenSupplied() {
+        fillRequest();
+        validator.validateUpdate(request, existing);
+        var end = existing.getScheduledEndAt();
+        var performed = existing.getPerformedAt();
+        request = AppointmentBuilder.createValidRequestDTO();
+        validator.validateUpdate(request, existing);
+        assertEquals(end, existing.getScheduledEndAt());
+        assertEquals(performed, existing.getPerformedAt());
+        request.setScheduledAt(end);
+        request.setScheduledEndAt(end.plusHours(1));
+        request.setPerformedAt(performed.plusHours(1));
+        validator.validateUpdate(request, existing);
+        assertEquals(end.plusHours(1), existing.getScheduledEndAt());
+        assertEquals(performed.plusHours(1), existing.getPerformedAt());
+    }
+
+    @Test
+    void rejectsEndBeforeStartOnCreateAndBothUpdatePaths() {
+        fillRequest();
+        request.setScheduledEndAt(request.getScheduledAt().minusMinutes(1));
+        assertThrows(InvalidDataException.class, () -> validator.validateSave(request));
+        assertThrows(InvalidDataException.class, () -> validator.validateUpdate(request, 1L));
+        assertThrows(InvalidDataException.class, () -> validator.validateUpdate(request, existing));
+        assertNull(existing.getScheduledEndAt());
+    }
+
+    @Test
+    void movingStartAfterPreservedEndIsRejectedBeforeMutation() {
+        fillRequest();
+        validator.validateUpdate(request, existing);
+        var start = existing.getScheduledAt();
+        request.setScheduledAt(existing.getScheduledEndAt().plusMinutes(1));
+        request.setScheduledEndAt(null);
+        assertThrows(InvalidDataException.class, () -> validator.validateUpdate(request, existing));
+        assertEquals(start, existing.getScheduledAt());
+    }
+
+    @Test
+    void rejectsFutureExecutionAndAcceptsFutureScheduledEnd() {
+        fillRequest();
+        request.setPerformedAt(java.time.LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1));
+        assertThrows(InvalidDataException.class, () -> validator.validateSave(request));
+        assertThrows(InvalidDataException.class, () -> validator.validateUpdate(request, existing));
+        assertThrows(InvalidDataException.class, () -> validator.validateUpdate(request, 1L));
+        request.setPerformedAt(null);
+        request.setScheduledAt(java.time.LocalDateTime.now().plusDays(2));
+        request.setScheduledEndAt(request.getScheduledAt().plusHours(1));
+        assertNotNull(validator.validateSave(request));
+    }
+
+    @Test
+    void acceptsReturnedStatusAndPreservesLegacyNoShow() {
+        request.setStatus("Devolvido para o paciente");
+        var entity = validator.validateSave(request);
+        assertEquals(Status.RETURNED_TO_PATIENT, entity.getStatus());
+        assertEquals("Devolvido para o paciente", mapper.toDto(entity).getStatus());
+        assertEquals(Status.RETURNED_TO_PATIENT, validator.validateUpdate(request, existing).getStatus());
+        assertEquals(Status.NO_SHOW, Status.fromLabel("Paciente faltou"));
+    }
+
+    @Test
+    void datesDeserializeAndSerializeWithoutTimezoneOrPrecisionLoss() throws Exception {
+        var objectMapper = new ObjectMapper().registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
+            .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        var dto = objectMapper.readValue("{\"scheduledEndAt\":\"2026-01-02T10:00:00\",\"performedAt\":\"2026-01-02T09:30:00\"}", AppointmentRequestDTO.class);
+        assertEquals(java.time.LocalDateTime.of(2026,1,2,10,0), dto.getScheduledEndAt());
+        assertEquals("2026-01-02T09:30:00", objectMapper.valueToTree(dto).path("performedAt").asText());
+    }
+
 }

@@ -12,6 +12,9 @@ public class PreSchedulingRequestDTO {
     @Schema(description = "Justificativa opcional para a mudança de status; até 1000 caracteres. Registrada no histórico quando houver mudança.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, maxLength = 1000, nullable = true)
     private String statusChangeReason;
 
+    @Schema(description = "ID da instituição do Vitalya que realizou a mudança de status. Seu CNES de sete dígitos é copiado para o histórico no momento da transição.", nullable = true)
+    private Long statusChangeInstitutionId;
+
     @NotNull
     @Schema(description = "Lista dos IDs de atendimentos a atualizar em lote.", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long[] appointmentsId;

@@ -1,5 +1,8 @@
 package com.project.healthsystem.service;
 
+import com.project.healthsystem.exceptions.InvalidDataException;
+import com.project.healthsystem.repository.datasus.SigtapProcedureRepository;
+import com.project.healthsystem.exceptions.NotFoundException;
 import com.project.healthsystem.controller.dto.basic_requests.ServiceTypeRequestDTO;
 import com.project.healthsystem.controller.dto.basic_responses.ServiceTypeResponseDTO;
 import com.project.healthsystem.controller.dto.simplified_info.ServiceTypeSimplifiedResponseDTO;
@@ -29,6 +32,8 @@ import java.math.BigDecimal;
 @Service
 @RequiredArgsConstructor
 public class ServiceTypeService {
+    private final SigtapProcedureRepository catalog;
+
 
     private final ServiceTypeRepository repository;
     private final ServiceTypeValidator serviceTypeValidator;
@@ -144,4 +149,32 @@ public class ServiceTypeService {
             throw new RuntimeException("Erro ao importar CSV" + e.getMessage());
         }
     }
+    @Transactional
+    public CatalogImportResult<ServiceTypeResponseDTO> importFromSigtap(long id, String type, String token) {
+        ServiceTypes serviceType;
+        try {
+            serviceType = ServiceTypes.fromLabel(type);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidDataException("Informe o tipo Exame ou Especialidade.");
+        }
+        var source = catalog.findById(id)
+            .orElseThrow(() -> new NotFoundException("Registro não encontrado no catálogo DATASUS."));
+        String code = CatalogImportFields.code(source.getCode(), 10, "código SIGTAP");
+        repository.lockImportKey("ServiceType:" + code);
+        var existing = CatalogImportFields.single(repository.findTop2BySigtapCode(code), "código SIGTAP");
+        var target = existing.orElseGet(ServiceType::new);
+        var editor = jwtTokenProvider.getPerson(token);
+        if (existing.isEmpty()) {
+            target.createdNow();
+            target.setCreatedBy(editor);
+        } else {
+            target.updatedNow();
+        }
+        target.setLastModifiedBy(editor);
+        target.setSigtapCode(code);
+        target.setName(CatalogImportFields.name(target.getName(), source.getName()));
+        target.setType(serviceType);
+        return new CatalogImportResult<>(serviceTypeMapper.toDto(repository.save(target)), existing.isEmpty());
+    }
+
 }

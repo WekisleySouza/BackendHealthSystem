@@ -28,6 +28,13 @@ import java.time.LocalDate;
 public class ProfessionalController implements ProfessionalApiDocs {
     private final ProfessionalService professionalService;
 
+    @PostMapping("/from-cnes/{id}")
+    @PreAuthorize(Permissions.ADMIN_OR_MANAGER)
+    public ResponseEntity<ProfessionalResponseDTO> importFromCnes(@PathVariable("id") long id, @RequestHeader("Authorization") String authHeader) {
+        var result = professionalService.importFromCnes(id, ControllerAuxFunctions.getTokenFrom(authHeader));
+        return ResponseEntity.status(result.created() ? 201 : 200).body(result.record());
+    }
+
     @PostMapping
     @PreAuthorize(Permissions.ADMIN_OR_MANAGER)
 

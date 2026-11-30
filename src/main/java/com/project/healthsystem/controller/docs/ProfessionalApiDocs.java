@@ -24,6 +24,18 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 /** Contrato documental; rotas, segurança e implementação permanecem no controller. */
 @Tag(name = "Profissionais", description = "Operações de profissionais.")
 public interface ProfessionalApiDocs {
+    @Operation(summary = "Importar cadastro do DATASUS", description = "Busca pelo ID do catálogo. Atualiza por CNS, preservando o ID local, ou cria um registro. Acesso: ADMIN, MANAGER.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Cadastro existente atualizado."),
+        @ApiResponse(responseCode = "201", description = "Cadastro local criado."),
+        @ApiResponse(responseCode = "400", description = "Dados de importação inválidos.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+        @ApiResponse(responseCode = "401", description = "Credencial ausente ou inválida.", content = @Content),
+        @ApiResponse(responseCode = "403", description = "Usuário sem permissão.", content = @Content),
+        @ApiResponse(responseCode = "404", description = "ID ausente no catálogo.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Identificador duplicado no Vitalya.", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    ResponseEntity<ProfessionalResponseDTO> importFromCnes(@Parameter(description = "ID da linha no catálogo DATASUS.") long id, @Parameter(hidden = true) String authHeader);
+
     @Operation(summary = "Cadastrar registro", description = "Cria um registro de profissionais. Acesso: ADMIN, MANAGER.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Criado. Corpo vazio; o cabeçalho Location informa a URL do recurso.", content = @Content),

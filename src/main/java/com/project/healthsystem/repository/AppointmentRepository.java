@@ -24,6 +24,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
 
     Optional<AppointmentGetByIdProjection> findAppointmentById(long id);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {
+        "patient", "patient.person", "serviceType", "requestingInstituition",
+        "regulatingInstituition", "authorInstituition", "executingInstituition"
+    })
+    Optional<Appointment> findRiraById(long id);
+
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Appointment a WHERE a.id = :id")
     Optional<Appointment> findByIdForUpdate(long id);

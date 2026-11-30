@@ -46,7 +46,7 @@ class InstituitionCnesControllerTest {
 
     @BeforeEach
     void setup() {
-        var service = new InstituitionService(repository,
+        var service = new InstituitionService(mock(com.project.healthsystem.repository.datasus.CnesEstabilishmentsRepository.class), repository,
             new InstituitionValidator(repository), Mappers.getMapper(InstituitionMapper.class));
         mockMvc = MockMvcBuilders.standaloneSetup(new InstituitionController(service))
             .setControllerAdvice(new GlobalExceptionHandler()).build();

@@ -20,6 +20,8 @@ public abstract class AppointmentsMapper {
     @Mapping(target = "executingInstituition", ignore = true)
     @Mapping(target = "careModality", expression = "java(com.project.healthsystem.model.CareModality.fromLabel(dto.getCareModality()))")
     @Mapping(target = "requestCharacter", expression = "java(com.project.healthsystem.model.RequestCharacter.fromLabel(dto.getRequestCharacter()))")
+    @Mapping(target = "scheduledEndAt", source = "scheduledEndAt")
+    @Mapping(target = "performedAt", source = "performedAt")
     public abstract Appointment toEntity(AppointmentRequestDTO dto);
 
     @Mapping(target = "responsibleProfessionalName", expression = "java(entity.getResponsibleProfessionalName())")
@@ -43,6 +45,8 @@ public abstract class AppointmentsMapper {
     @Mapping(target = "executingInstituitionName", source = "executingInstituition.name")
     @Mapping(target = "careModality", expression = "java(entity.getCareModality() == null ? null : entity.getCareModality().getLabel())")
     @Mapping(target = "requestCharacter", expression = "java(entity.getRequestCharacter() == null ? null : entity.getRequestCharacter().getLabel())")
+    @Mapping(target = "scheduledEndAt", source = "scheduledEndAt")
+    @Mapping(target = "performedAt", source = "performedAt")
     public abstract AppointmentResponseDTO toDto(Appointment entity);
 
     public Appointment toEntityWhenHasId(Appointment entity, AppointmentRequestDTO dto) {
@@ -51,6 +55,8 @@ public abstract class AppointmentsMapper {
         entity.setPriorit(Priority.fromLabel(dto.getPriority()));
         entity.setNotes(dto.getNotes());
         entity.setScheduledAt(dto.getScheduledAt());
+        if (dto.getScheduledEndAt() != null) entity.setScheduledEndAt(dto.getScheduledEndAt());
+        if (dto.getPerformedAt() != null) entity.setPerformedAt(dto.getPerformedAt());
         entity.setReturn(dto.isReturn());
         entity.setSchedulingForecast(dto.getSchedulingForecast());
         if (dto.getCareModality() != null) entity.setCareModality(com.project.healthsystem.model.CareModality.fromLabel(dto.getCareModality()));

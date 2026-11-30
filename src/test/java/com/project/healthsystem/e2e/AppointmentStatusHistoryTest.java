@@ -28,7 +28,8 @@ class AppointmentStatusHistoryTest {
     private final AppointmentStatusHistoryRepository histories = mock(AppointmentStatusHistoryRepository.class);
     private final AppointmentValidator validator = mock(AppointmentValidator.class);
     private final JwtTokenProvider jwt = mock(JwtTokenProvider.class);
-    private final AppointmentStatusHistoryService history = new AppointmentStatusHistoryService(histories, appointments);
+    private final InstituitionRepository institutions = mock(InstituitionRepository.class);
+    private final AppointmentStatusHistoryService history = new AppointmentStatusHistoryService(histories, appointments, institutions);
     private final AppointmentService service = new AppointmentService(appointments, null, validator, null, jwt, null, history);
     private final Person editor = new Person();
     private Appointment appointment;
@@ -45,6 +46,16 @@ class AppointmentStatusHistoryTest {
         when(appointments.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
+    @Test
+    void rejectsMissingUnitOrInvalidCnesBeforeSavingHistory() {
+        assertThrows(InvalidDataException.class, () -> history.record(appointment, null, editor, null, 9L));
+        var unit = new Instituition();
+        unit.setCnes("123");
+        when(institutions.findById(9L)).thenReturn(Optional.of(unit));
+        assertThrows(InvalidDataException.class, () -> history.record(appointment, null, editor, null, 9L));
+        verifyNoInteractions(histories);
+    }
+
     private AppointmentStatusHistory savedHistory() {
         var captor = ArgumentCaptor.forClass(AppointmentStatusHistory.class);
         verify(histories).save(captor.capture());
@@ -56,6 +67,10 @@ class AppointmentStatusHistoryTest {
         var dto = new AppointmentRequestDTO();
         dto.setCreatedAt(LocalDateTime.of(2000, 1, 1, 0, 0));
         dto.setStatusChangeReason("  Pedido recebido  ");
+        dto.setStatusChangeInstitutionId(9L);
+        var unit = new Instituition();
+        unit.setCnes("0000123");
+        when(institutions.findById(9L)).thenReturn(Optional.of(unit));
         when(validator.validateSave(dto)).thenReturn(appointment);
         assertSame(appointment, service.save(dto, "token"));
         var event = savedHistory();
@@ -63,6 +78,7 @@ class AppointmentStatusHistoryTest {
         assertEquals(Status.PENDING_SCHEDULING, event.getNewStatus());
         assertSame(editor, event.getChangedBy());
         assertEquals("Pedido recebido", event.getReason());
+        assertEquals("0000123", event.getStatusChangeCnes());
         assertEquals(event.getOccurredAt(), event.getRecordedAt());
         assertTrue(event.getRecordedAt().isAfter(dto.getCreatedAt()));
     }
@@ -109,6 +125,20 @@ class AppointmentStatusHistoryTest {
     }
 
     @Test
+    void returnedStatusIsRecordedThroughCommonStatusRoute() {
+        var dto = new NewCommonStatusDTO();
+        dto.setStatus("Devolvido para o paciente");
+        dto.setAppointmentsId(new Long[]{1L});
+        dto.setStatusChangeReason("Complementar documentação");
+        service.setNewStatusTo(dto, "token");
+        assertEquals(Status.RETURNED_TO_PATIENT, appointment.getStatus());
+        var event = savedHistory();
+        assertEquals(Status.PENDING_SCHEDULING, event.getPreviousStatus());
+        assertEquals(Status.RETURNED_TO_PATIENT, event.getNewStatus());
+        assertEquals("Complementar documentação", event.getReason());
+    }
+
+    @Test
     void preSchedulingRecordsActorAndReason() {
         var dto = new PreSchedulingRequestDTO();
         dto.setAppointmentsId(new Long[]{1L});
@@ -139,7 +169,7 @@ class AppointmentStatusHistoryTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Status.class, names = {"COMPLETED", "CANCELED", "PRE_SCHEDULED", "NO_SHOW", "EXCUSED_ABSENSE", "UNJUSTIFIED_ABSENSE"})
+    @EnumSource(value = Status.class, names = {"COMPLETED", "CANCELED", "PRE_SCHEDULED", "NO_SHOW", "EXCUSED_ABSENSE", "UNJUSTIFIED_ABSENSE", "RETURNED_TO_PATIENT"})
     void schedulerRechecksAndPreservesManualProtectedStatus(Status status) {
         appointment.setStatus(status);
         appointment.setScheduledAt(LocalDateTime.now().minusDays(1));
@@ -212,7 +242,7 @@ class AppointmentStatusHistoryTest {
         event.setChangedBy(editor);
         when(histories.findByAppointmentId(eq(1L), any()))
             .thenReturn(new PageImpl<>(List.of(event), PageRequest.of(0,20), 1));
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AppointmentsController(service, history)).build();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AppointmentsController(service, history, mock(com.project.healthsystem.service.rira.RiraBundleService.class), mock(com.project.healthsystem.controller.mappers.RiraPreviewMapper.class))).build();
         mvc.perform(get("/appointments/1/status-history"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].changedById").value(7))
@@ -231,8 +261,8 @@ class AppointmentStatusHistoryTest {
 
     @Test
     void oversizedReasonRejectedAndBlankReasonStoredAsNull() {
-        assertThrows(InvalidDataException.class, () -> history.record(appointment,null,editor,"x".repeat(1001)));
-        history.record(appointment,null,editor,"   ");
+        assertThrows(InvalidDataException.class, () -> history.record(appointment,null,editor,"x".repeat(1001),null));
+        history.record(appointment,null,editor,"   ",null);
         assertNull(savedHistory().getReason());
     }
 }

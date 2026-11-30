@@ -16,7 +16,7 @@ public record PatientReportFilterDTO(
     @BindParam("responsible-professional-name") String responsibleProfessionalName,
     @Schema(description = "Nome do profissional solicitante.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
     @BindParam("requesting-professional-name") String requestingProfessionalName,
-    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado"}, example = "Pré agendado", nullable = true)
+    @Schema(description = "Situação atual do atendimento. Valores: Pré agendado, Completo, Cancelado, Falta justificada, Falta não justificada, Paciente faltou, Agendado, Sem agendamento, Atrasado, Devolvido para o paciente.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, allowableValues = {"Pré agendado", "Completo", "Cancelado", "Falta justificada", "Falta não justificada", "Paciente faltou", "Agendado", "Sem agendamento", "Atrasado", "Devolvido para o paciente"}, example = "Pré agendado", nullable = true)
     @BindParam("status") String status,
     @Schema(description = "Nome do convênio usado no relatório/filtro.", requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true)
     @BindParam("agreement") String agreement,

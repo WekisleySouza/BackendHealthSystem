@@ -1,5 +1,6 @@
 package com.project.healthsystem.controller;
 
+import com.project.healthsystem.controller.dto.basic_requests.SigtapImportRequestDTO;
 import com.project.healthsystem.controller.docs.ServiceTypeApiDocs;
 
 import com.project.healthsystem.controller.common.ControllerAuxFunctions;
@@ -29,6 +30,13 @@ import java.net.URI;
 
 public class ServiceTypeController implements ServiceTypeApiDocs {
     private final ServiceTypeService serviceTypeService;
+
+    @PostMapping("/from-sigtap/{id}")
+    @PreAuthorize(Permissions.ADMIN_OR_MANAGER)
+    public ResponseEntity<ServiceTypeResponseDTO> importFromSigtap(@PathVariable("id") long id, @RequestBody(required = false) SigtapImportRequestDTO body, @RequestHeader("Authorization") String authHeader) {
+        var result = serviceTypeService.importFromSigtap(id, body == null ? null : body.type(), ControllerAuxFunctions.getTokenFrom(authHeader));
+        return ResponseEntity.status(result.created() ? 201 : 200).body(result.record());
+    }
 
     @PostMapping
     @PreAuthorize(Permissions.ADMIN_OR_MANAGER)
